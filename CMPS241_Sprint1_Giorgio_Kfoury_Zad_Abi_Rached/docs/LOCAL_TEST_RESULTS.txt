@@ -1,0 +1,15 @@
+rm -f obj/*.o bin/dots-and-boxes bin/test-game
+cc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Werror -O0 -g -c src/main.c -o obj/main.o
+cc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Werror -O0 -g -c src/game.c -o obj/game.o
+cc  obj/main.o obj/game.o  -o bin/dots-and-boxes
+cc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Werror -O0 -g  tests/test_game.c obj/game.o  -o bin/test-game
+./bin/test-game
+PASS: 6 unit-test scenarios (49-edge completed game included)
+sh tests/test_cli.sh
+PASS: end-to-end CLI rejection, scoring, quit and full-game winner
+Valid coordinates: row 0-4, column 0-5.
+GAME OVER: It's a tie! A = 10, B = 10.
+Valid coordinates: row 0-4, column 0-5.
+GAME OVER: Player B wins! A = 1, B = 19.
+
+These results come from the assistant Linux environment, not the Alpine VM.

@@ -1,0 +1,12 @@
+Local Linux development check (not executed in the Alpine VM):
+
+make clean all test test-cli \
+  CFLAGS='-std=c11 -Wall -Wextra -Wpedantic -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer' \
+  LDFLAGS='-fsanitize=address,undefined'
+
+Observed:
+PASS: 6 unit-test scenarios (49-edge completed game included)
+PASS: end-to-end CLI rejection, scoring, quit and full-game winner
+
+The above uses AddressSanitizer and UndefinedBehaviorSanitizer.
+It does not replace GDB and Valgrind evidence requested by the assignment.
