@@ -1,96 +1,53 @@
-# Dots and Boxes - Sprint 1 (two-player console game)
+# Dots and Boxes — Sprints 1, 2 and 3
 
-**AUB | Fall 2026/27 | Team:** Giorgio Kfoury and Zad Abi Rached
+**AUB Fall 2026/27** · **Team: Giorgio Kfoury and Zad Abi Rached**  
+C11 console game, 4 rows by 5 columns of boxes. This project preserves Sprint 1's two-player game, adds Sprint 2's hard-level bot, and implements the optional Sprint 3 TCP multiplayer and POSIX threads.
 
-> **Course label:** This repository is named **CMPS241** to match the project filename and your course. Please note that the screenshot of the PDF itself has a heading reading “CMPS 270 - Software Construction”; check which course number your instructor intends.
+## Build / requirements
 
-## What has been implemented
-
-- Two human players (A and B), in a **terminal-only** interface.
-- Exactly **4 rows x 5 columns of boxes** (5 x 6 labeled dots).
-- Accepts a move as `row1 col1 row2 col2`, e.g., `0 0 0 1`.
-- Only connects adjacent horizontal or vertical dots.
-- Rejects coordinates outside the grid, diagonal moves, already-drawn lines, and malformed input **without consuming the turn**.
-- Renders the updated board after each successful move and shows the score.
-- Marks each completed box A or B and awards it to the person completing the fourth side.
-- Awards an extra turn after a box, as in standard Dots and Boxes rules.
-- Detects the game ending after all 20 boxes are claimed and announces winner or tie.
-- Builds with a multi-file C codebase and a Makefile; unit tests and CLI test included.
-- Provides a **script to configure a standard Alpine Linux VM** to start the game automatically on tty1 without presenting a username/password prompt.
-
-## Build and play (Linux or macOS)
-
-Requirements: a C11 compiler and `make`.
+Linux (or Alpine Linux) with a C11 compiler and make. Python 3 is used by the TCP integration test.
 
 ```sh
 make clean all
-./bin/dots-and-boxes
+make test
+make test-cli
+make test-network
 ```
 
-Sample move: `0 0 0 1` (connect top-left dot to the dot to its right).
-Type `q` to quit early. Type `./bin/dots-and-boxes --help` for controls.
-
-## Tests
+**Game modes**
 
 ```sh
-make test        # six unit-test scenarios, including a full 49-edge game
-make test-cli    # duplicate edge, correct ownership, score, and clean quit
+./bin/dots-and-boxes                # Sprint 1, two humans
+./bin/dots-and-boxes --bot          # Sprint 2, human A versus bot B
+./bin/dots-and-boxes --bot --bot-depth 4
 ```
 
-The game state consists of three fixed-size arrays:
+Enter `row1 col1 row2 col2` to connect adjacent dots, for example `0 0 0 1`. Complete a square to score and earn an extra turn; enter `q` to quit.
 
-- `horizontal[5][5]`: 25 possible horizontal lines.
-- `vertical[4][6]`: 24 possible vertical lines.
-- `owner[4][5]`: 20 box owners, initially empty.
+**Sprint 2 bot:** depth-limited minimax with alpha-beta pruning, move ordering (captures, safer edges), and heuristic evaluation of scoreboard and box threats. The search depth is capped based on moves remaining; it is not an exhaustive perfect-play solver. `include/bot.h` and `src/bot.c` contain the algorithm.
 
-Only the one or two boxes adjacent to a played line are checked for completion. Therefore each move takes **O(1)** time for this fixed-size game (also O(1) relative to a generalized board). Printing the board takes O(rows x columns); storage is O(rows x columns).
-
-## Debugging with GDB and Valgrind
-
-Install the tools on the **Alpine VM**:
+**Sprint 3 networking:** run a TCP server and connect two clients in separate terminals or, on a trusted local network, separate Linux machines:
 
 ```sh
-apk add --no-cache build-base gdb valgrind
-make clean all test test-cli
-make debug-check
-make valgrind-check
+./bin/dots-server 5555
+./bin/dots-client 127.0.0.1 5555
+./bin/dots-client 127.0.0.1 5555
 ```
 
-The last two commands save evidence to `evidence/gdb_session.txt`, `evidence/valgrind.log`, and `evidence/valgrind_game_output.txt`. This repository also includes `docs/DEBUGGING_GUIDE.md`.
+For another computer, replace `127.0.0.1` with the host's reachable IP. The server authoritatively checks turns and valid moves and broadcasts scores and boards. Two worker threads share the game state under a `pthread_mutex_t` lock. This protocol is **unencrypted**; use on a trusted LAN only. See `docs/NETWORK_PROTOCOL.md` and `docs/DEMO_GUIDE.md`.
 
-**Important:** The helper scripts are provided, but their results must be run and photographed on your real Alpine VM. Do not claim a clean Valgrind run unless you actually obtain one.
+## Testing and debugging
 
-## Alpine VM first-boot gameplay (required by the assignment)
+`make test` tests the game and bot. `make test-cli` tests interactive console modes. `make test-network` runs a local real-TCP integration test for turns, scorekeeping, duplicate-move rejection, extra turns, a full room and reconnects. `make debug-check` and `make valgrind-check` require GDB and Valgrind installed. The generated project archive contains local test transcripts and final presentation/report files.
 
-1. Install **Alpine Linux to the VM virtual disk** (not only a transient live session). Use a **console-only** Alpine installation; do not install a GUI.
-2. While logged in as root inside the Alpine VM, copy/clone this repository into the VM and build it.
-3. From this directory, run:
+## Required Alpine Linux VM proof
 
-   ```sh
-   sh scripts/configure_alpine_autostart.sh
-   reboot
-   ```
+The submitted code includes `scripts/configure_alpine_autostart.sh`, for an installed Alpine VM, plus a recovery script. **The Alpine cold-boot/automatic launch has not been verified on the team's actual UTM VM.** The separate-machine LAN demo is likewise outstanding; local socket tests do not replace it.
 
-4. On reboot, the **tty1** login prompt should be bypassed and Dots and Boxes should appear directly. The launcher uses a dedicated non-admin account `dotsgame`; **tty2 remains available** for normal administrative login. For troubleshooting see `docs/ALPINE_VM_SETUP.md`.
-5. Shut down and then cold-boot the VM a second time to prove it still starts automatically. Capture a genuine screenshot/video of the automatic launch.
+The server and bot source have been locally built and tested on Linux. To test on Alpine, install `git build-base python3 gdb valgrind`, build from the project root and test there. See `docs/ALPINE_VM_SETUP.md`. Do not apply the autostart script to Codespaces or a personal machine.
 
-**Caution:** The script changes `/etc/inittab` on that *specific VM*. Use only inside a disposable project VM. It saves an original backup, and `scripts/restore_alpine_login.sh` undoes the change. This configuration has not been tested in your VM by the assistant.
+## Project structure
 
-## Deliverables and submission
+`src/` — main game, bot, server and client; `include/` — public headers; `tests/` — gameplay, bot, CLI and networking tests; `scripts/` — debug/Valgrind/Alpine VM scripts; `docs/` — handoff, protocol and report information; `evidence/` — preserved original student screenshots.
 
-- Source: `include/game.h`, `src/game.c`, `src/main.c`, `Makefile`.
-- Testing: `tests/`, `scripts/run_gdb.sh`, `scripts/run_valgrind.sh`.
-- Report: `docs/Sprint1_Report.pdf` (includes actual local code-test results; VM-specific validation must be completed).
-- Alpine auto-start: `scripts/configure_alpine_autostart.sh`, restore script.
-- Suggested group presentation: `docs/PRESENTATION_NOTES.md`.
-- Group work / presentation checklist: `docs/SUBMISSION_CHECKLIST.md`.
-
-**Not done just by downloading this ZIP:** Building/running inside your Alpine VM, verifying it automatically launches after VM boot, recording actual GDB and Valgrind evidence in the VM, creating genuine GitHub commits as the two students, pushing the files, and presenting your actual work. These require access to your devices and GitHub account.
-
-## Ownership and version history
-
-Project members: Giorgio Kfoury and Zad Abi Rached. The archive is a starting repository, **not a claim that both students made GitHub commits**. Both members should review, test, and understand the implementation, then commit their actual work to the team repository with meaningful commit messages.
-
-## Rules clarification
-
-The standard game awards an extra turn after completing a box, which this implementation uses. The two shared screenshots do not explicitly mention that rule, so confirm it against the instructor's linked game instructions. This code can be adjusted if the professor expects strictly alternating turns instead.
+The report and PowerPoint files are also packaged in `Kfoury_AbiRached.DotsAndBoxes.zip` for Moodle submission. Do not claim the VM or two-physical-machine demo was completed until it has been witnessed and recorded.
