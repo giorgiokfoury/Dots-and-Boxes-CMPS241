@@ -1,0 +1,19 @@
+Local Linux check, 2026-12-02 — AddressSanitizer + UndefinedBehaviorSanitizer
+
+CFLAGS: -std=c11 -Wall -Wextra -Wpedantic -Werror -O1 -g
+        -fsanitize=address,undefined -fno-omit-frame-pointer
+
+Build succeeded for main game, bot, server, client, and unit-test binaries.
+
+./bin/test-game
+PASS: 6 unit-test scenarios (49-edge completed game included)
+./bin/test-bot
+PASS: bot legal full game, forced box and safe-move strategy
+sh tests/test_cli.sh
+PASS: end-to-end CLI rejection, scoring, quit and full-game winner
+sh tests/test_bot_cli.sh
+PASS: bot mode interactive CLI
+python3 tests/test_network.py
+PASS: real TCP integration - connections, turns, scoring, validation, lock-protected reconnection
+
+These sanitizer checks were run in a local Linux container, not Alpine.
