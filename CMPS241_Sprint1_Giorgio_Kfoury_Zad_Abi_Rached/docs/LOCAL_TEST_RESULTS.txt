@@ -1,0 +1,17 @@
+rm -f obj/*.o bin/dots-and-boxes bin/test-game bin/test-bot
+mkdir -p obj
+cc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Werror -O0 -g -c src/main.c -o obj/main.o
+cc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Werror -O0 -g -c src/game.c -o obj/game.o
+cc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Werror -O0 -g -c src/bot.c -o obj/bot.o
+mkdir -p bin
+cc -std=c11 -Wall -Wextra -Wpedantic -Werror -O0 -g obj/main.o obj/game.o obj/bot.o -o bin/dots-and-boxes
+cc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Werror -O0 -g tests/test_game.c obj/game.o -o bin/test-game
+cc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Werror -O0 -g tests/test_bot.c obj/game.o obj/bot.o -o bin/test-bot
+./bin/test-game
+PASS: 6 unit-test scenarios (49-edge completed game included)
+./bin/test-bot
+PASS: bot legal full game, forced box and safe-move strategy
+sh tests/test_cli.sh
+PASS: end-to-end CLI rejection, scoring, quit and full-game winner
+sh tests/test_bot_cli.sh
+PASS: bot mode interactive CLI
