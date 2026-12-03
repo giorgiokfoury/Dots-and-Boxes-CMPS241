@@ -36,7 +36,10 @@ cat > /usr/local/bin/dots-and-boxes-launch <<'LAUNCHER'
 # Invoked by BusyBox getty on tty1; run the game as an unprivileged user.
 while :; do
     printf '\033[2J\033[H'
-    su -s /bin/sh -c /opt/dots-and-boxes/bin/dots-and-boxes dotsgame
+    echo "1. Human vs Human | 2. Human vs Bot"
+    read -r mode
+    [ "$mode" = 2 ] && opt=--bot || opt=""
+    su -s /bin/sh -c "/opt/dots-and-boxes/bin/dots-and-boxes $opt" dotsgame
     printf '\nPress Enter to start a new game (or Ctrl+C to stop here): '
     IFS= read -r answer || sleep 2
  done
