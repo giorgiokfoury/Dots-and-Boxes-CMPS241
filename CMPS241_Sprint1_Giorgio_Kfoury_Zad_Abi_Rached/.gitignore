@@ -1,9 +1,0 @@
-obj/*.o
-bin/*
-!bin/.gitkeep
-*.swp
-.DS_Store
-# Evidence logs are generated locally; commit them only when genuine and required.
-evidence/*.log
-evidence/*_session.txt
-evidence/*_output.txt
